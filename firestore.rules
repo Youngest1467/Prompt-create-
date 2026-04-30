@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ------------------------------------------------------------
+    // GLOBAL HELPERS
+    // ------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // ------------------------------------------------------------
+    // ENTITY VALIDATION
+    // ------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) && 
+             data.uid == request.auth.uid &&
+             data.email is string &&
+             data.email.size() < 256;
+    }
+
+    function isValidPrompt(data) {
+      return data.keys().hasAll(['userId', 'original', 'polished', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.original is string && data.original.size() < 10000 &&
+             data.polished is string && data.polished.size() < 10000 &&
+             data.timestamp is number &&
+             (data.get('templateId', 'custom') is string);
+    }
+
+    // ------------------------------------------------------------
+    // SECURITY WALL
+    // ------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      (
+                        // Allow updating profile info or premium status
+                        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'isPremium'])
+                      );
+    }
+
+    // Generation history
+    match /history/{promptId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidPrompt(incoming());
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
