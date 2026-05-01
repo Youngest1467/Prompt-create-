@@ -107,9 +107,21 @@ export default function App() {
 
   const handleGenerate = async () => {
     const base = generateBasePrompt();
+    if (!base || base.trim() === '') {
+      setToast({ message: 'Input fields are empty.', type: 'info' });
+      return;
+    }
+
     setIsPolishing(true);
     try {
       const polished = await polishPrompt(base);
+      if (polished === base) {
+        // This might happen if API key is missing or error occurred silently in service
+        setToast({ message: 'Generation failed. Using base prompt.', type: 'info' });
+      } else {
+        setToast({ message: 'Prompt polished & saved!', type: 'success' });
+      }
+      
       const newPrompt = {
         id: Math.random().toString(36).substr(2, 9),
         original: base,
@@ -117,11 +129,13 @@ export default function App() {
         timestamp: Date.now()
       };
       setGeneratedPrompt(newPrompt);
-      setToast({ message: 'Prompt polished & saved!', type: 'success' });
       
       if (user) {
         await savePromptToHistory(user.uid, base, polished, selectedTemplate?.id);
       }
+    } catch (error) {
+      console.error("Generate error:", error);
+      setToast({ message: 'Error polishing prompt.', type: 'info' });
     } finally {
       setIsPolishing(false);
     }

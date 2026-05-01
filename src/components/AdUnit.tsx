@@ -26,8 +26,12 @@ export const AdUnit = ({ id, format = 'banner', className = '' }: AdUnitProps) =
     const container = adRef.current;
     if (container && !container.hasChildNodes()) {
       try {
+        const scriptId = `adsterra-${scriptKey}-${format}`;
+        
+        // Configuration script
         const configScript = document.createElement('script');
         configScript.type = 'text/javascript';
+        configScript.id = `${scriptId}-config`;
         configScript.innerHTML = `
           atOptions = {
             'key' : '${scriptKey}',
@@ -39,14 +43,26 @@ export const AdUnit = ({ id, format = 'banner', className = '' }: AdUnitProps) =
         `;
         container.appendChild(configScript);
 
+        // Invocation script
         const invokeScript = document.createElement('script');
         invokeScript.type = 'text/javascript';
+        invokeScript.id = `${scriptId}-invoke`;
         invokeScript.src = scriptUrl.startsWith('//') ? `https:${scriptUrl}` : scriptUrl;
         container.appendChild(invokeScript);
+
       } catch (err) {
         console.error('Failed to load Adsterra script:', err);
       }
     }
+
+    return () => {
+      // Cleanup
+      if (container) {
+        while (container.firstChild) {
+          container.removeChild(container.firstChild);
+        }
+      }
+    };
   }, [format]);
 
   const placeholderStyles = {
