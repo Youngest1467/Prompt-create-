@@ -26,30 +26,19 @@ export const AdUnit = ({ id, format = 'banner', className = '' }: AdUnitProps) =
     const container = adRef.current;
     if (container && !container.hasChildNodes()) {
       try {
-        const scriptId = `adsterra-${scriptKey}-${format}`;
-        
-        // Configuration script
-        const configScript = document.createElement('script');
-        configScript.type = 'text/javascript';
-        configScript.id = `${scriptId}-config`;
-        configScript.innerHTML = `
-          atOptions = {
-            'key' : '${scriptKey}',
-            'format' : 'iframe',
-            'height' : ${format === 'social-bar' ? 0 : 250},
-            'width' : ${format === 'social-bar' ? 0 : 300},
-            'params' : {}
-          };
-        `;
-        container.appendChild(configScript);
+        // Set global configuration for Adsterra directly on window
+        (window as any).atOptions = {
+          'key' : scriptKey,
+          'format' : 'iframe',
+          'height' : format === 'social-bar' ? 0 : 250,
+          'width' : format === 'social-bar' ? 0 : 300,
+          'params' : {}
+        };
 
-        // Invocation script
         const invokeScript = document.createElement('script');
         invokeScript.type = 'text/javascript';
-        invokeScript.id = `${scriptId}-invoke`;
         invokeScript.src = scriptUrl.startsWith('//') ? `https:${scriptUrl}` : scriptUrl;
         container.appendChild(invokeScript);
-
       } catch (err) {
         console.error('Failed to load Adsterra script:', err);
       }
