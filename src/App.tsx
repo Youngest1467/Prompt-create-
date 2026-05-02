@@ -447,46 +447,60 @@ export default function App() {
                 </div>
 
                 {history.length === 0 ? (
-                  <div className="bg-white border border-border border-dashed p-20 rounded-[2.5rem] flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="w-16 h-16 bg-zinc-50 rounded-2xl flex items-center justify-center">
-                      <History className="w-8 h-8 text-zinc-200" />
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="bg-white border border-border border-dashed p-16 md:p-32 rounded-[3rem] flex flex-col items-center justify-center text-center space-y-6"
+                  >
+                    <div className="w-20 h-20 bg-zinc-50 rounded-3xl flex items-center justify-center shadow-sm">
+                      <History className="w-10 h-10 text-zinc-200" />
                     </div>
-                    <div>
-                      <p className="font-bold text-zinc-900">No history yet</p>
-                      <p className="text-sm text-zinc-500">Generations will appear here once you start using templates.</p>
+                    <div className="space-y-2">
+                      <p className="font-display font-medium text-xl text-zinc-900">Your history is empty</p>
+                      <p className="text-zinc-500 max-w-sm mx-auto">Start polishing prompts using our templates to see them appear here across your devices.</p>
                     </div>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {history.map((item) => (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {history.map((item, index) => (
                       <motion.div 
                         key={item.id}
-                        layout
-                        className="bg-white border border-border p-6 rounded-3xl shadow-sm hover:shadow-md transition-all group"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        className="bg-white border border-border p-8 rounded-[2rem] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group relative overflow-hidden"
                       >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 space-y-4">
-                            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
-                                {new Date(item.timestamp).toLocaleDateString()}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                              <span className="bg-accent/5 px-2 py-0.5 rounded-full text-accent">
-                                {item.templateId}
-                              </span>
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 blur-3xl rounded-full -mr-16 -mt-16 group-hover:bg-accent/10 transition-colors" />
+                        
+                        <div className="flex flex-col h-full gap-6">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-zinc-50 rounded-xl flex items-center justify-center border border-border">
+                                {TEMPLATES.find(t => t.id === item.templateId) ? (
+                                  React.createElement(ICON_MAP[TEMPLATES.find(t => t.id === item.templateId)!.icon] || Sparkles, {
+                                    className: "w-5 h-5 text-accent"
+                                  })
+                                ) : <Zap className="w-5 h-5 text-accent" />}
+                              </div>
+                              <div className="flex flex-col">
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                                  {item.templateId?.replace('-', ' ')}
+                                </span>
+                                <span className="text-[10px] text-zinc-400">
+                                  {new Date(item.timestamp).toLocaleDateString()}
+                                </span>
+                              </div>
                             </div>
-                            <p className="text-sm text-zinc-900 line-clamp-3 leading-relaxed">{item.polished}</p>
+                            <button 
+                              onClick={() => copyToClipboard(item.polished)}
+                              className="p-2.5 bg-zinc-50 border border-border rounded-xl text-zinc-400 hover:text-accent hover:border-accent/20 transition-all active:scale-95"
+                            >
+                              <Clipboard className="w-4 h-4" />
+                            </button>
                           </div>
-                          <button 
-                            onClick={() => copyToClipboard(item.polished)}
-                            className="p-3 bg-zinc-50 border border-border rounded-xl text-zinc-400 hover:text-accent hover:border-accent/20 transition-all"
-                          >
-                            <Clipboard className="w-4 h-4" />
-                          </button>
+                          <p className="text-sm text-zinc-700 line-clamp-4 leading-relaxed font-medium">
+                            {item.polished}
+                          </p>
                         </div>
                       </motion.div>
                     ))}

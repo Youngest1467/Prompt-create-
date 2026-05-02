@@ -8,6 +8,10 @@ service cloud.firestore {
       return request.auth != null;
     }
     
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -63,10 +67,11 @@ service cloud.firestore {
 
     // Generation history
     match /history/{promptId} {
+      // NOTE: list requires resource.data check for secure queries
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && isValidPrompt(incoming());
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(promptId) && resource.data.userId == request.auth.uid;
+      allow create: if isEmailVerified() && isValidPrompt(incoming());
+      allow delete: if isSignedIn() && isValidId(promptId) && resource.data.userId == request.auth.uid;
     }
   }
 }
